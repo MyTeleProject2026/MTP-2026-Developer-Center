@@ -15,7 +15,7 @@ The `/admin` route and the separate admin static site are private owner consoles
 - Failed admin authentication attempts are rate-limited. Successful authenticated requests do not consume the failed-attempt quota.
 - Admin API responses use `Cache-Control: no-store`.
 - The public `/api/apps` endpoint returns public repositories only. Private repository names and metadata are available only through authenticated admin endpoints.
-- The public API catalogue is briefly cacheable; admin responses are not.
+- GitHub repository metadata is cached by the backend for five minutes to reduce GitHub API calls; the manual sync action forces a fresh fetch. The public API catalogue is briefly cacheable; admin responses are not.
 - Keep `ADMIN_TOKEN` and `GITHUB_TOKEN` only in backend environment settings.
 
 ## Current scope
