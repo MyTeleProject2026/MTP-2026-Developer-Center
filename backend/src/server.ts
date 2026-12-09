@@ -11,7 +11,7 @@ const origins=(process.env.FRONTEND_ORIGIN||"http://localhost:3000").split(",").
 app.use(helmet());
 app.use(cors({origin:(origin,cb)=>!origin||origins.includes(origin)?cb(null,true):cb(new Error("Origin not allowed"))}));
 app.use(rateLimit({windowMs:60000,limit:120,standardHeaders:true,legacyHeaders:false}));
-const adminRateLimit=rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:true,legacyHeaders:false,message:{error:"Too many administrator authentication attempts. Try again later."}});
+const adminRateLimit=rateLimit({windowMs:15*60*1000,limit:10,skipSuccessfulRequests:true,standardHeaders:true,legacyHeaders:false,message:{error:"Too many failed administrator authentication attempts. Try again later."}});
 
 type Repo={id:number,name:string,full_name:string,description:string|null,html_url:string,default_branch:string,language:string|null,topics?:string[],homepage:string|null,updated_at:string,fork:boolean,archived:boolean,private:boolean};
 async function fetchRepositories():Promise<Repo[]>{
