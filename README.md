@@ -1,27 +1,23 @@
 # MTP-2026 Developer Center
 
-A full-stack developer portal for discovering MyTeleProject applications, launching live deployments, viewing architecture/workflow documentation, and synchronizing repository metadata.
+Full-stack application directory and owner console.
 
-## Monorepo layout
+- `frontend/`: Next.js developer portal and private `/admin` owner dashboard.
+- `backend/`: Express API, GitHub repository discovery, admin-protected overview/sync endpoints, and signed webhook receiver.
+- `.github/workflows/`: CI and scheduled/manual repository catalogue sync.
+- `docs/`: architecture and workflow documentation.
 
-- `frontend/` — Next.js App Router portal.
-- `backend/` — Express API, GitHub repository discovery, webhook receiver, cache and scheduled refresh.
-- `.github/workflows/` — CI, scheduled repository synchronization and deployment checks.
-- `docs/` — architecture and operations guides.
+## Local setup
+1. Configure `backend/.env` from `backend/.env.example`.
+2. Set a long random `ADMIN_TOKEN`; never commit it or expose it through `NEXT_PUBLIC_*`.
+3. Install dependencies and run `npm run dev` in both `backend` and `frontend`.
+4. Open `/admin` and enter the configured admin token.
 
-## Quick start
+## Owner panel
+The protected `/admin` dashboard shows repository counts, visibility, languages, latest repositories, launch URL coverage and a manual metadata refresh action. API routes require the server-side `ADMIN_TOKEN` using constant-time comparison. The token is held in page memory only and cleared when the panel is locked or refreshed.
 
-1. Copy `backend/.env.example` to `backend/.env` and configure GitHub credentials.
-2. Copy `frontend/.env.example` to `frontend/.env.local`.
-3. Run `npm install` in each project.
-4. Start the API with `npm run dev` in backend and the portal with `npm run dev` in frontend.
+## Automation
+GitHub Actions scheduled/manual sync requires the `MTP_SYNC_TOKEN` secret for repository read access. The backend webhook requires `WEBHOOK_SECRET`. Configure these as deployment/Actions secrets, not source files.
 
-See the project READMEs and `docs/` for deployment and security details.
-
-## Automated synchronization
-
-GitHub Actions runs repository synchronization on a schedule and on manual dispatch. Add the repository/org-wide read token as the Actions secret `MTP_SYNC_TOKEN`; the default `GITHUB_TOKEN` cannot enumerate unrelated private repositories. Configure `MTP_OWNER` to the GitHub account or organization. Webhook-driven refresh is supported by the backend; configure a GitHub webhook secret in backend environment settings.
-
-## Important
-
-The portal only marks an app launchable when a README or repository metadata contains an explicit deployment URL. It does not invent live URLs or claim provider uptime. Real deployment health checks require provider credentials/integrations.
+## Limits
+The panel currently manages repository discovery and synchronization visibility; it does not edit GitHub repository settings, deploy applications, or prove live uptime. Those capabilities need explicit provider permissions and integrations.
