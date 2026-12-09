@@ -1,0 +1,37 @@
+name: Repository catalogue sync
+on:
+  workflow_dispatch:
+    inputs:
+      owner:
+        description: GitHub user or organization to index
+        required: false
+        default: MyTeleProject2026
+  schedule:
+    - cron: "*/30 * * * *"
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/repository-sync.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: mtp-repository-sync
+  cancel-in-progress: true
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Fetch repositories and regenerate catalogue
+        env:
+          MTP_OWNER: ${{ inputs.owner || vars.MTP_OWNER || 'MyTeleProject2026' }}
+          MTP_SYNC_TOKEN: ${{ secrets.MTP_SYNC_TOKEN }}
+        run: node scripts/sync-repositories.mjs
+      - name: Commit catalogue when changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/apps.json
+          git diff --cached --quiet || (git commit -m "chore: refresh repository catalogue" && git push)
