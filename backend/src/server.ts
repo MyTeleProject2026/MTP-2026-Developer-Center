@@ -11,7 +11,6 @@ const origins=(process.env.FRONTEND_ORIGIN||"http://localhost:3000").split(",").
 app.use(helmet());
 app.use(cors({origin:(origin,cb)=>!origin||origins.includes(origin)?cb(null,true):cb(new Error("Origin not allowed"))}));
 app.use(rateLimit({windowMs:60000,limit:120}));
-app.use(express.json({limit:"32kb"}));
 
 type Repo={id:number,name:string,full_name:string,description:string|null,html_url:string,default_branch:string,language:string|null,topics?:string[],homepage:string|null,updated_at:string,fork:boolean,archived:boolean,private:boolean};
 async function fetchRepositories():Promise<Repo[]>{
@@ -34,4 +33,5 @@ app.get("/api/apps",async(_req,res)=>{try{const repos=await fetchRepositories();
 app.get("/api/admin/overview",adminAuth,async(_req,res)=>{try{const repos=await fetchRepositories();const languages:Record<string,number>={};for(const r of repos){const key=r.language||"Other";languages[key]=(languages[key]||0)+1;}res.json({owner:process.env.GITHUB_OWNER||"MyTeleProject2026",totalRepositories:repos.length,privateRepositories:repos.filter(r=>r.private).length,publicRepositories:repos.filter(r=>!r.private).length,launchConfigured:repos.filter(r=>Boolean(r.homepage)).length,languages,recentRepositories:repos.slice(0,12).map(r=>({name:r.name,fullName:r.full_name,url:r.html_url,homepage:r.homepage,updatedAt:r.updated_at,language:r.language,private:r.private})),checkedAt:new Date().toISOString()});}catch(e){res.status(502).json({error:"Unable to load owner overview",detail:e instanceof Error?e.message:"unknown"});}});
 app.post("/api/admin/sync",adminAuth,async(_req,res)=>{try{const repos=await fetchRepositories();res.json({ok:true,syncedRepositories:repos.length,owner:process.env.GITHUB_OWNER||"MyTeleProject2026",syncedAt:new Date().toISOString(),message:"Repository metadata refreshed from GitHub."});}catch(e){res.status(502).json({error:"Synchronization failed",detail:e instanceof Error?e.message:"unknown"});}});
 app.post("/webhooks/github",express.raw({type:"application/json"}),(req,res)=>{const secret=process.env.WEBHOOK_SECRET;if(!secret)return res.status(503).send("Webhook not configured");const sig=String(req.headers["x-hub-signature-256"]||"");const digest="sha256="+crypto.createHmac("sha256",secret).update(req.body).digest("hex");const a=Buffer.from(sig),b=Buffer.from(digest);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return res.status(401).send("Invalid signature");res.status(202).json({accepted:true,event:req.headers["x-github-event"]||"unknown",receivedAt:new Date().toISOString()});});
+app.use(express.json({limit:"32kb"}));
 const port=Number(process.env.PORT||4000);app.listen(port,()=>console.log(`MTP API listening on ${port}`));
