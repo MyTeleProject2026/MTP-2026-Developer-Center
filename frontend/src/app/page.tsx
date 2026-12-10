@@ -4,7 +4,7 @@ import AdminPage from "./admin/page";
 type AppItem={id:string,slug:string,name:string,description:string|null,repository:string,repositoryUrl:string,language:string|null,topics:string[],stars:number,updatedAt:string,launchUrl:string|null};
 const API=(process.env.NEXT_PUBLIC_API_URL||"http://localhost:4000/api").replace(/\/$/,"");
 function UserHome(){
- const [apps,setApps]=useState<AppItem[]>([]),[query,setQuery]=useState(""),[topic,setTopic]=useState("All"),[error,setError]=useState(""),[loading,setLoading]=useState(true),[updated,setUpdated]=useState("");
+ const [apps,setApps]=useState<AppItem[]>([]),[query,setQuery]=useState(""),[topic,setTopic]=useState("All"),[error,setError]=useState(""),[loading,setLoading]=useState(true),[updated,setUpdated]=useState(""),[launcher,setLauncher]=useState<AppItem|null>(null);
  useEffect(()=>{let active=true;const load=()=>fetch(API+"/apps").then(r=>{if(!r.ok)throw new Error("GitHub catalogue unavailable");return r.json();}).then(d=>{if(active){setApps(d.apps||[]);setUpdated(d.updatedAt||"");setError("");}}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Unable to load catalogue");}).finally(()=>{if(active)setLoading(false);});void load();const id=setInterval(load,60000);return()=>{active=false;clearInterval(id);};},[]);
  const topics=useMemo(()=>["All",...Array.from(new Set(apps.flatMap(a=>a.topics||[]))).sort()], [apps]);
  const filtered=apps.filter(a=>(topic==="All"||a.topics.includes(topic))&&[a.name,a.description||"",a.repository,a.language||"",...a.topics].join(" ").toLowerCase().includes(query.toLowerCase()));
