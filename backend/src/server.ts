@@ -7,6 +7,7 @@ import crypto from "crypto";
 
 dotenv.config();
 const app=express();
+app.set("trust proxy", 1);
 const origins=(process.env.FRONTEND_ORIGIN||"http://localhost:3000").split(",").map(x=>x.trim()).filter(Boolean);
 app.use(helmet());
 app.use(cors({origin:(origin,cb)=>!origin||origins.includes(origin)?cb(null,true):cb(new Error("Origin not allowed"))}));
