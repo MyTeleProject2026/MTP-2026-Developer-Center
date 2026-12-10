@@ -21,8 +21,8 @@ function githubHeaders(){const h:Record<string,string>={Accept:"application/vnd.
 async function github<T>(url:string):Promise<T>{const r=await fetch(url,{headers:githubHeaders()});if(!r.ok)throw new Error(`GitHub API ${r.status} for ${url.split("?")[0]}`);return await r.json() as T;}
 async function fetchRepositories(force=false):Promise<Repo[]>{
  if(!force&&repositoryCache&&repositoryCache.expiresAt>Date.now())return repositoryCache.repositories;
- const owner=process.env.GITHUB_OWNER||"MyTeleProject2026";const all:Repo[]=[];
- for(let page=1;page<=20;page++){const url=`https://api.github.com/users/${encodeURIComponent(owner)}/repos?per_page=100&page=${page}&sort=updated`;const rows=await github<Repo[]>(url);all.push(...rows);if(rows.length<100)break;}
+ const owner=process.env.GITHUB_OWNER||"MyTeleProject2026";const all:Repo[]=[];const account=await github<{type?:string}>(`https://api.github.com/users/${encodeURIComponent(owner)}`);const endpoint=account.type==="Organization"?`https://api.github.com/orgs/${encodeURIComponent(owner)}/repos?type=all&per_page=100&sort=updated`:`https://api.github.com/user/repos?visibility=all&affiliation=owner&per_page=100&sort=updated`;
+ for(let page=1;page<=20;page++){const url=endpoint+`&page=${page}`;const rows=await github<Repo[]>(url);all.push(...rows);if(rows.length<100)break;}
  const repositories=all.filter(x=>!x.fork&&!x.archived);repositoryCache={repositories,expiresAt:Date.now()+TTL};return repositories;
 }
 function adminAuth(req:express.Request,res:express.Response,next:express.NextFunction){res.setHeader("Cache-Control","no-store");const expected=process.env.ADMIN_TOKEN||"";const h=req.header("authorization")||"";const supplied=h.startsWith("Bearer ")?h.slice(7):"";if(!expected){res.status(503).json({error:"Admin panel is disabled until ADMIN_TOKEN is configured."});return;}const a=Buffer.from(supplied),b=Buffer.from(expected);if(a.length!==b.length||!crypto.timingSafeEqual(a,b)){res.status(401).json({error:"Invalid admin credential."});return;}next();}
