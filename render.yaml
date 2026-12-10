@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: mtp-2026-developer-center-api
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: cd backend && npm install && npm run build
+    startCommand: cd backend && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mtp-2026-developer-center-db
+          property: connectionString
+
+databases:
+  - name: mtp-2026-developer-center-db
+    plan: free
+    region: singapore
