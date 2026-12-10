@@ -58,3 +58,8 @@ Webhook events invalidate and refresh the in-process catalogue. A five-minute po
 ## Operational notes
 
 The repository index is currently cached in process memory. It is rebuilt at startup, on accepted webhook events, on protected manual sync, and every five minutes. This means multiple API instances would have independent caches; use a shared cache/database before horizontal scaling. The Owner console edits GitHub repository metadata directly, so GitHub remains the source of truth. Static hosting cannot proxy arbitrary application content; live preview uses an iframe and opens in a new tab when the target blocks framing.
+
+
+## Persistent PostgreSQL
+
+The API uses Render PostgreSQL for repository snapshots, synchronization history, webhook delivery records, and owner audit events. Set `DATABASE_URL` to the database's **internal** connection string in the same Render region (Singapore). The API creates its tables at startup. `GET /health` reports `databaseConfigured`; the Owner console exposes `/api/admin/audit`, `/api/admin/sync-history`, and `/api/admin/webhooks`. The Render Blueprint in `render.yaml` wires the existing API service to the existing database using `fromDatabase`. Review and approve the planned Blueprint sync in Render before the link is applied. The currently provisioned free database expires on 2027-01-09; upgrade to a paid plan before relying on it for long-term production retention.
