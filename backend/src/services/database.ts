@@ -4,7 +4,7 @@ const connectionString=process.env.DATABASE_URL;
 export const pool=connectionString?new Pool({connectionString,ssl:process.env.NODE_ENV==="production"?{rejectUnauthorized:false}:undefined,max:5,idleTimeoutMillis:30000,connectionTimeoutMillis:10000}):null;
 
 export async function initializeDatabase(){
- if(!pool)throw new Error("DATABASE_URL is required. Configure the Render internal PostgreSQL URL before starting the production API.");
+ if(!pool){console.warn("DATABASE_URL is not configured; persistent audit/history endpoints remain unavailable.");return false;}
  await pool.query(`
  CREATE TABLE IF NOT EXISTS sync_runs (
   id BIGSERIAL PRIMARY KEY, trigger TEXT NOT NULL, status TEXT NOT NULL,
